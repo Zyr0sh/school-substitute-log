@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบบันทึกการจัดสอนแทน | ฝ่ายวิชาการ</title>
+    <title>ระบบบันทึกการจัดสอนแทน | โรงเรียนเตรียมอุดมศึกษาพัฒนาการร้อยเอ็ด</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Prompt & Sarabun -->
@@ -94,13 +94,19 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16 gap-3">
                 <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-md shadow-indigo-200 shrink-0">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                        </svg>
+                    <!-- School Logo (Header) with Fallback -->
+                    <div class="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center shadow-sm shrink-0 overflow-hidden p-1">
+                        <img id="headerSchoolLogo" src="./logo.png" alt="โลโก้โรงเรียนเตรียมอุดมศึกษาพัฒนาการร้อยเอ็ด"
+                            class="w-full h-full object-contain"
+                            onerror="this.classList.add('hidden'); document.getElementById('headerLogoFallback').classList.remove('hidden');">
+                        <div id="headerLogoFallback" class="hidden w-full h-full rounded-lg bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                            </svg>
+                        </div>
                     </div>
                     <div class="truncate">
-                        <h1 class="text-base sm:text-xl font-bold text-slate-900 leading-tight truncate">ระบบบันทึกการจัดสอนแทนโรงเรียนเตรียมอุดมศึกษาพัฒนาการร้อยเอ็ด</h1>
+                        <h1 class="text-sm sm:text-lg font-bold text-slate-900 leading-tight truncate">ระบบบันทึกการจัดสอนแทนโรงเรียนเตรียมอุดมศึกษาพัฒนาการร้อยเอ็ด</h1>
                         <p class="text-xs text-slate-500 hidden sm:block">ฝ่ายบริหารงานวิชาการ • จัดการตารางสอนแทนอย่างเป็นระบบ</p>
                     </div>
                 </div>
@@ -129,7 +135,11 @@
 
     <!-- Print-Only Formal Header -->
     <div class="hidden print-only mb-6 text-center border-b-2 border-slate-800 pb-4">
+        <div class="flex justify-center mb-2">
+            <img src="./logo.png" alt="โลโก้โรงเรียนเตรียมอุดมศึกษาพัฒนาการร้อยเอ็ด" class="w-16 h-16 object-contain" onerror="this.style.display='none';">
+        </div>
         <h1 class="text-2xl font-bold text-black">รายงานบันทึกการจัดสอนแทน</h1>
+        <p class="text-sm font-semibold text-slate-700 mt-0.5">โรงเรียนเตรียมอุดมศึกษาพัฒนาการร้อยเอ็ด</p>
         <p class="text-sm text-slate-600 mt-1" id="printSubtitle">ฝ่ายบริหารงานวิชาการ</p>
     </div>
 
@@ -360,7 +370,7 @@
     <!-- Footer -->
     <footer class="bg-white border-t border-slate-200 py-4 mt-8 no-print">
         <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-400">
-            ระบบบันทึกการจัดสอนแทน • ฝ่ายบริหารงานวิชาการ
+            ระบบบันทึกการจัดสอนแทน • โรงเรียนเตรียมอุดมศึกษาพัฒนาการร้อยเอ็ด • ฝ่ายบริหารงานวิชาการ
         </div>
     </footer>
 
@@ -1111,7 +1121,7 @@
             function handlePrintReport() {
                 const subtitle = document.getElementById('printSubtitle');
                 if (subtitle) {
-                    subtitle.textContent = 'ฝ่ายบริหารงานวิชาการ • พิมพ์เมื่อวันที่ ' + formatThaiDate(getTodayISO());
+                    subtitle.textContent = 'โรงเรียนเตรียมอุดมศึกษาพัฒนาการร้อยเอ็ด • ฝ่ายบริหารงานวิชาการ • พิมพ์เมื่อวันที่ ' + formatThaiDate(getTodayISO());
                 }
                 window.print();
             }
