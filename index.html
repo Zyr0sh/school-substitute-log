@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบบันทึกการจัดสอนแทน | ฝ่ายวิชาการ</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Sarabun -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'sans-serif'],
+                        display: ['Prompt', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f8fafc;
+        }
+        h1, h2, h3, h4, .font-display {
+            font-family: 'Prompt', sans-serif;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.22s ease-out forwards;
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                font-size: 11pt;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-container {
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .print-grid-reset {
+                display: block !important;
+            }
+            .print-card {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                break-inside: avoid;
+                margin-bottom: 14px !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16 gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-md shadow-indigo-200 shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                        </svg>
+                    </div>
+                    <div class="truncate">
+                        <h1 class="text-base sm:text-xl font-bold text-slate-900 leading-tight truncate">ระบบบันทึกการจัดสอนแทน</h1>
+                        <p class="text-xs text-slate-500 hidden sm:block">ฝ่ายบริหารงานวิชาการ • จัดการตารางสอนแทนอย่างเป็นระบบ</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <span id="storageStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span class="hidden md:inline">บันทึกอัตโนมัติพร้อมใช้งาน</span>
+                    </span>
+                    <button type="button" id="btnExportCsv" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors cursor-pointer" title="ส่งออกเป็นไฟล์ Excel (CSV)">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        <span class="hidden sm:inline">ส่งออก CSV</span>
+                    </button>
+                    <button type="button" id="btnPrintReport" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 transition-colors cursor-pointer" title="พิมพ์รายงาน">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                        </svg>
+                        <span class="hidden sm:inline">พิมพ์รายงาน</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Print-Only Formal Header -->
+    <div class="hidden print-only mb-6 text-center border-b-2 border-slate-800 pb-4">
+        <h1 class="text-2xl font-bold text-black">รายงานบันทึกการจัดสอนแทน</h1>
+        <p class="text-sm text-slate-600 mt-1" id="printSubtitle">ฝ่ายบริหารงานวิชาการ</p>
+    </div>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 print-container">
+
+        <!-- Dashboard Summary Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 no-print">
+            <!-- Card 1 -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-sm font-medium text-slate-500">จำนวนรายการลาทั้งหมด</p>
+                    <div class="flex items-baseline gap-1.5">
+                        <span id="statTotalLeaves" class="text-2xl font-bold font-display text-slate-900">0</span>
+                        <span class="text-xs text-slate-500">รายการ</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-sm font-medium text-slate-500">จำนวนคาบสอนแทนทั้งหมด</p>
+                    <div class="flex items-baseline gap-1.5">
+                        <span id="statTotalPeriods" class="text-2xl font-bold font-display text-slate-900">0</span>
+                        <span class="text-xs text-slate-500">คาบ</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-sm font-medium text-slate-500">รายการสอนแทนวันนี้</p>
+                    <div class="flex items-baseline gap-1.5">
+                        <span id="statTodayCount" class="text-2xl font-bold font-display text-slate-900">0</span>
+                        <span class="text-xs text-slate-500">รายการ</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Layout: Form (Left) & Records List (Right) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start print-grid-reset">
+
+            <!-- Left Column: Input Form -->
+            <section id="formSection" class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden no-print">
+                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span id="formModeDot" class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+                        <h2 id="formTitle" class="text-base font-bold text-slate-900">บันทึกข้อมูลการจัดสอนแทน</h2>
+                    </div>
+                    <span id="editModeBadge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                        กำลังแก้ไขข้อมูล
+                    </span>
+                </div>
+
+                <form id="substituteForm" class="p-5 sm:p-6 space-y-5" novalidate>
+                    <input type="hidden" id="editRecordId" value="">
+
+                    <!-- Teacher Name -->
+                    <div>
+                        <label for="teacherName" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            ชื่อ-สกุล ผู้สอน (ผู้ลา) <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="text" id="teacherName" placeholder="เช่น นายสมชาย ใจดี"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-sm">
+                    </div>
+
+                    <!-- Date & Leave Reason -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="leaveDate" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                วันที่ <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="date" id="leaveDate"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-sm">
+                        </div>
+
+                        <div>
+                            <label for="leaveReason" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                สาเหตุการลา <span class="text-rose-500">*</span>
+                            </label>
+                            <select id="leaveReason"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-sm">
+                                <option value="ลาป่วย">ลาป่วย</option>
+                                <option value="ลากิจ">ลากิจ</option>
+                                <option value="ไปราชการ">ไปราชการ</option>
+                                <option value="อบรม/สัมมนา">อบรม/สัมมนา</option>
+                                <option value="อื่นๆ">อื่นๆ (ระบุเพิ่มเติม)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Other Reason Input -->
+                    <div id="otherReasonContainer" class="hidden animate-fade-in">
+                        <label for="otherReasonText" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            ระบุสาเหตุการลาเพิ่มเติม <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="text" id="otherReasonText" placeholder="เช่น ลาคลอด, ลาอุปสมบท, ปฏิบัติหน้าที่คุมสอบ"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-sm">
+                    </div>
+
+                    <!-- Dynamic Substitute Rows Section -->
+                    <div class="border-t border-slate-200 pt-4">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-800">รายการห้องที่ต้องสอนแทน</h3>
+                                <p class="text-xs text-slate-500">คลิกเลือกคาบ ระดับชั้น และห้องได้ทันที</p>
+                            </div>
+                            <button type="button" id="btnAddRow"
+                                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors cursor-pointer shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                                </svg>
+                                เพิ่มห้องที่ต้องสอนแทน
+                            </button>
+                        </div>
+
+                        <div id="substituteRowsContainer" class="space-y-3">
+                            <!-- Rows injected dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Submit & Reset Buttons -->
+                    <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+                        <button type="submit" id="submitBtn"
+                            class="flex-1 inline-flex justify-center items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 shadow-sm shadow-indigo-200 transition-all cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span id="submitBtnText">บันทึกข้อมูล</span>
+                        </button>
+                        <button type="button" id="btnResetForm"
+                            class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+                            ล้างฟอร์ม / ยกเลิกการแก้ไข
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Right Column: Search, Filters & Records List -->
+            <section class="lg:col-span-7 space-y-4">
+
+                <!-- Search & Filter Bar -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm space-y-3 no-print">
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                        </div>
+                        <input type="text" id="searchInput"
+                            placeholder="ค้นหาชื่อผู้ลา, ชื่อผู้สอนแทน, วิชา, หรือห้องเรียน (เช่น ม.3/2)..."
+                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label for="filterDate" class="block text-xs font-medium text-slate-500 mb-1">กรองตามวันที่</label>
+                            <input type="date" id="filterDate"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label for="filterReason" class="block text-xs font-medium text-slate-500 mb-1">กรองตามสาเหตุการลา</label>
+                            <select id="filterReason"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                                <option value="">ทั้งหมด</option>
+                                <option value="ลาป่วย">ลาป่วย</option>
+                                <option value="ลากิจ">ลากิจ</option>
+                                <option value="ไปราชการ">ไปราชการ</option>
+                                <option value="อบรม/สัมมนา">อบรม/สัมมนา</option>
+                                <option value="อื่นๆ">อื่นๆ</option>
+                            </select>
+                        </div>
+                        <div class="flex items-end">
+                            <button type="button" id="btnClearFilters"
+                                class="w-full px-3 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+                                ล้างตัวกรอง
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results Header -->
+                <div class="flex items-center justify-between px-1 no-print">
+                    <h2 class="text-base font-bold text-slate-800">รายการบันทึกการจัดสอนแทน</h2>
+                    <span id="filteredCountText" class="text-xs font-medium text-slate-600 bg-slate-200/70 px-2.5 py-1 rounded-full">
+                        แสดง 0 รายการ
+                    </span>
+                </div>
+
+                <!-- Empty State -->
+                <div id="emptyState" class="hidden bg-white rounded-2xl p-10 border border-slate-200/90 text-center">
+                    <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-800 mb-1">ไม่พบข้อมูลการจัดสอนแทน</h3>
+                    <p class="text-sm text-slate-500">เริ่มต้นกรอกข้อมูลทางด้านซ้าย หรือปรับเงื่อนไขการค้นหาใหม่</p>
+                </div>
+
+                <!-- Records List Container -->
+                <div id="recordsList" class="space-y-4">
+                    <!-- Record Cards injected dynamically -->
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8 no-print">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-400">
+            ระบบบันทึกการจัดสอนแทน • ฝ่ายบริหารงานวิชาการ
+        </div>
+    </footer>
+
+    <!-- Custom Delete Confirmation Modal -->
+    <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl animate-fade-in">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+            </div>
+            <h3 class="text-lg font-bold text-center text-slate-900 mb-1">ยืนยันการลบข้อมูล?</h3>
+            <p id="deleteModalDesc" class="text-sm text-center text-slate-500 mb-6">
+                คุณต้องการลบรายการบันทึกการจัดสอนแทนนี้ใช่หรือไม่ การดำเนินการนี้ไม่สามารถย้อนกลับได้
+            </p>
+            <div class="flex gap-3">
+                <button type="button" id="btnCancelDelete"
+                    class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+                    ยกเลิก
+                </button>
+                <button type="button" id="btnConfirmDelete"
+                    class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors cursor-pointer">
+                    ลบข้อมูล
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print pointer-events-none max-w-sm w-[calc(100%-2.5rem)] sm:w-auto"></div>
+
+    <!-- Main Application Script (Vanilla JS) -->
+    <script>
+        (function () {
+            'use strict';
+
+            // ==========================================
+            // 1. Storage Layer (localStorage + Fallback)
+            // ==========================================
+            const STORAGE_KEY = 'substitute_teaching_records_v2';
+            let memoryRecords = [];
+            let isLocalStorageAvailable = true;
+            let pendingDeleteId = null;
+
+            function loadRecordsFromStorage() {
+                try {
+                    const raw = window.localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed)) {
+                            memoryRecords = parsed;
+                        }
+                    }
+                    isLocalStorageAvailable = true;
+                } catch (err) {
+                    isLocalStorageAvailable = false;
+                    updateStorageBadge(false);
+                }
+                sortRecords();
+            }
+
+            function saveRecordsToStorage() {
+                sortRecords();
+                try {
+                    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(memoryRecords));
+                    isLocalStorageAvailable = true;
+                    updateStorageBadge(true);
+                } catch (err) {
+                    isLocalStorageAvailable = false;
+                    updateStorageBadge(false);
+                }
+            }
+
+            function updateStorageBadge(available) {
+                const badge = document.getElementById('storageStatusBadge');
+                if (!badge) return;
+                if (available) {
+                    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+                    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="hidden md:inline">บันทึกในเครื่องอัตโนมัติ</span>';
+                } else {
+                    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200';
+                    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span><span class="hidden md:inline">โหมดชั่วคราว (In-Memory)</span>';
+                }
+            }
+
+            function sortRecords() {
+                memoryRecords.sort(function (a, b) {
+                    const dateDiff = String(b.leaveDate || '').localeCompare(String(a.leaveDate || ''));
+                    if (dateDiff !== 0) return dateDiff;
+                    return (b.createdAt || 0) - (a.createdAt || 0);
+                });
+            }
+
+            // ==========================================
+            // 2. Utility Helpers
+            // ==========================================
+            function getTodayISO() {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+                return year + '-' + month + '-' + day;
+            }
+
+            function formatThaiDate(isoDate) {
+                if (!isoDate) return '-';
+                const parts = isoDate.split('-');
+                if (parts.length !== 3) return isoDate;
+                const months = [
+                    'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
+                    'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
+                ];
+                const day = parseInt(parts[2], 10);
+                const monthIndex = parseInt(parts[1], 10) - 1;
+                const buddhistYear = parseInt(parts[0], 10) + 543;
+                if (isNaN(day) || monthIndex < 0 || monthIndex > 11 || isNaN(buddhistYear)) {
+                    return isoDate;
+                }
+                return day + ' ' + months[monthIndex] + ' ' + buddhistYear;
+            }
+
+            function escapeHtml(str) {
+                if (str === null || str === undefined) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            function generateId() {
+                return 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+            }
+
+            function getReasonBadgeClass(reasonType) {
+                switch (reasonType) {
+                    case 'ลาป่วย':
+                        return 'bg-rose-50 text-rose-700 border-rose-200';
+                    case 'ลากิจ':
+                        return 'bg-amber-50 text-amber-700 border-amber-200';
+                    case 'ไปราชการ':
+                        return 'bg-blue-50 text-blue-700 border-blue-200';
+                    case 'อบรม/สัมมนา':
+                        return 'bg-purple-50 text-purple-700 border-purple-200';
+                    default:
+                        return 'bg-slate-100 text-slate-700 border-slate-200';
+                }
+            }
+
+            function showToast(message, type) {
+                const container = document.getElementById('toastContainer');
+                if (!container) return;
+
+                const toast = document.createElement('div');
+                let colorClasses = 'bg-slate-900 text-white border-slate-800';
+                let iconSvg = '<svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+
+                if (type === 'warning') {
+                    colorClasses = 'bg-amber-50 text-amber-900 border-amber-300';
+                    iconSvg = '<svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>';
+                } else if (type === 'error') {
+                    colorClasses = 'bg-rose-50 text-rose-900 border-rose-300';
+                    iconSvg = '<svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
+                } else if (type === 'success') {
+                    colorClasses = 'bg-emerald-600 text-white border-emerald-700';
+                    iconSvg = '<svg class="w-4 h-4 text-white shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+                }
+
+                toast.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-sm font-medium animate-fade-in ' + colorClasses;
+                toast.innerHTML = iconSvg + '<span>' + escapeHtml(message) + '</span>';
+                container.appendChild(toast);
+
+                setTimeout(function () {
+                    toast.style.opacity = '0';
+                    toast.style.transition = 'opacity 0.25s ease';
+                    setTimeout(function () {
+                        if (toast.parentNode) toast.parentNode.removeChild(toast);
+                    }, 250);
+                }, 3000);
+            }
+
+            // ==========================================
+            // 3. Dynamic Substitute Row Builder
+            // ==========================================
+            const PERIOD_LIST = [1, 2, 3, 4, 5, 6, 7, 8];
+            const GRADE_LIST = ['ม.1', 'ม.2', 'ม.3', 'ม.4', 'ม.5', 'ม.6'];
+            const ROOM_LIST = ['1', '2', '3', '4'];
+
+            const BTN_PERIOD_INACTIVE = 'period-btn py-1.5 px-1 rounded-lg border text-xs font-semibold transition-all cursor-pointer select-none bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/50';
+            const BTN_PERIOD_ACTIVE = 'period-btn py-1.5 px-1 rounded-lg border text-xs font-semibold transition-all cursor-pointer select-none bg-indigo-600 text-white border-indigo-600 shadow-sm';
+
+            const BTN_GRADE_INACTIVE = 'grade-btn py-1.5 px-1 rounded-lg border text-xs font-semibold transition-all cursor-pointer select-none bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/50';
+            const BTN_GRADE_ACTIVE = 'grade-btn py-1.5 px-1 rounded-lg border text-xs font-semibold transition-all cursor-pointer select-none bg-indigo-600 text-white border-indigo-600 shadow-sm';
+
+            const BTN_ROOM_INACTIVE = 'room-btn py-1.5 px-1 rounded-lg border text-xs font-semibold transition-all cursor-pointer select-none bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50/50';
+            const BTN_ROOM_ACTIVE = 'room-btn py-1.5 px-1 rounded-lg border text-xs font-semibold transition-all cursor-pointer select-none bg-blue-600 text-white border-blue-600 shadow-sm';
+
+            function addSubstituteRow(initialData) {
+                const container = document.getElementById('substituteRowsContainer');
+                const data = initialData || {};
+
+                // Determine selected periods array (numbers 1..8)
+                let selectedPeriods = [];
+                if (Array.isArray(data.periods)) {
+                    selectedPeriods = data.periods.map(Number).filter(function (n) { return n >= 1 && n <= 8; });
+                } else if (typeof data.periodText === 'string') {
+                    const matches = data.periodText.match(/\d+/g);
+                    if (matches) {
+                        selectedPeriods = matches.map(Number).filter(function (n) { return n >= 1 && n <= 8; });
+                    }
+                }
+                selectedPeriods.sort(function (a, b) { return a - b; });
+
+                // Determine selected grade & roomNum
+                let selectedGrade = data.grade || '';
+                let selectedRoomNum = data.roomNum || '';
+                if ((!selectedGrade || !selectedRoomNum) && data.room) {
+                    const m = String(data.room).match(/ม\.\s*([1-6])\s*\/\s*([1-4])/);
+                    if (m) {
+                        selectedGrade = 'ม.' + m[1];
+                        selectedRoomNum = m[2];
+                    }
+                }
+
+                const rowEl = document.createElement('div');
+                rowEl.className = 'sub-row bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 animate-fade-in';
+                rowEl.dataset.grade = selectedGrade;
+                rowEl.dataset.roomnum = selectedRoomNum;
+
+                const periodButtonsHtml = PERIOD_LIST.map(function (p) {
+                    const active = selectedPeriods.indexOf(p) !== -1;
+                    return '<button type="button" data-action="toggle-period" data-period="' + p + '" data-active="' + (active ? '1' : '0') + '" class="' + (active ? BTN_PERIOD_ACTIVE : BTN_PERIOD_INACTIVE) + '">คาบ ' + p + '</button>';
+                }).join('');
+
+                const gradeButtonsHtml = GRADE_LIST.map(function (g) {
+                    const active = selectedGrade === g;
+                    return '<button type="button" data-action="select-grade" data-grade="' + g + '" class="' + (active ? BTN_GRADE_ACTIVE : BTN_GRADE_INACTIVE) + '">' + g + '</button>';
+                }).join('');
+
+                const roomButtonsHtml = ROOM_LIST.map(function (r) {
+                    const active = selectedRoomNum === r;
+                    return '<button type="button" data-action="select-room" data-roomnum="' + r + '" class="' + (active ? BTN_ROOM_ACTIVE : BTN_ROOM_INACTIVE) + '">/' + r + '</button>';
+                }).join('');
+
+                rowEl.innerHTML =
+                    '<div class="flex items-center justify-between">' +
+                        '<span class="row-number text-xs font-bold text-indigo-700 bg-indigo-100/80 px-2.5 py-0.5 rounded-md">รายการที่ 1</span>' +
+                        '<button type="button" data-action="remove-row" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer" title="ลบรายการนี้">' +
+                            '<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">' +
+                                '<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />' +
+                            '</svg>' +
+                        '</button>' +
+                    '</div>' +
+
+                    '<div>' +
+                        '<div class="flex items-center justify-between gap-2 mb-1.5">' +
+                            '<label class="block text-xs font-semibold text-slate-700">คาบที่สอนแทน <span class="text-rose-500">*</span> <span class="font-normal text-slate-400">(เลือกได้หลายคาบ)</span></label>' +
+                            '<span class="period-preview text-xs font-semibold px-2 py-0.5 rounded-md border"></span>' +
+                        '</div>' +
+                        '<div class="grid grid-cols-4 gap-1.5">' + periodButtonsHtml + '</div>' +
+                    '</div>' +
+
+                    '<div class="bg-white p-3 rounded-xl border border-slate-200/90 space-y-2">' +
+                        '<div class="flex items-center justify-between gap-2">' +
+                            '<label class="block text-xs font-semibold text-slate-700">ระดับชั้น / ห้อง <span class="text-rose-500">*</span></label>' +
+                            '<span class="room-preview text-xs font-bold px-2.5 py-0.5 rounded-md border"></span>' +
+                        '</div>' +
+                        '<div class="grid grid-cols-6 gap-1.5">' + gradeButtonsHtml + '</div>' +
+                        '<div class="grid grid-cols-4 gap-1.5">' + roomButtonsHtml + '</div>' +
+                    '</div>' +
+
+                    '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
+                        '<div>' +
+                            '<label class="block text-xs font-semibold text-slate-700 mb-1">วิชาที่สอนแทน <span class="text-rose-500">*</span></label>' +
+                            '<input type="text" name="subject" value="' + escapeHtml(data.subject || '') + '" placeholder="เช่น คณิตศาสตร์" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">' +
+                        '</div>' +
+                        '<div>' +
+                            '<label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ-สกุล ผู้เข้าสอนแทน <span class="text-rose-500">*</span></label>' +
+                            '<input type="text" name="subTeacher" value="' + escapeHtml(data.subTeacher || '') + '" placeholder="เช่น นางสาวสมหญิง รักเรียน" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">' +
+                        '</div>' +
+                    '</div>';
+
+                container.appendChild(rowEl);
+                updateRowPeriodPreview(rowEl);
+                updateRowRoomPreview(rowEl);
+                updateRowNumbers();
+            }
+
+            function getSelectedPeriodsInRow(rowEl) {
+                const selected = [];
+                const btns = rowEl.querySelectorAll('.period-btn[data-active="1"]');
+                btns.forEach(function (b) {
+                    selected.push(Number(b.dataset.period));
+                });
+                selected.sort(function (a, b) { return a - b; });
+                return selected;
+            }
+
+            function updateRowPeriodPreview(rowEl) {
+                const periods = getSelectedPeriodsInRow(rowEl);
+                const preview = rowEl.querySelector('.period-preview');
+                if (!preview) return;
+                if (periods.length > 0) {
+                    preview.textContent = 'คาบ ' + periods.join(', ');
+                    preview.className = 'period-preview text-xs font-semibold text-indigo-700 bg-indigo-50 border-indigo-200 px-2 py-0.5 rounded-md border';
+                } else {
+                    preview.textContent = 'ยังไม่เลือกคาบ';
+                    preview.className = 'period-preview text-xs font-semibold text-slate-400 bg-white border-slate-200 px-2 py-0.5 rounded-md border';
+                }
+            }
+
+            function updateRowRoomPreview(rowEl) {
+                const grade = rowEl.dataset.grade || '';
+                const roomNum = rowEl.dataset.roomnum || '';
+                const preview = rowEl.querySelector('.room-preview');
+                if (!preview) return;
+
+                if (grade && roomNum) {
+                    preview.textContent = grade + '/' + roomNum;
+                    preview.className = 'room-preview text-xs font-bold text-blue-700 bg-blue-50 border-blue-200 px-2.5 py-0.5 rounded-md border';
+                } else if (grade) {
+                    preview.textContent = grade + '/? (เลือกห้อง)';
+                    preview.className = 'room-preview text-xs font-bold text-amber-700 bg-amber-50 border-amber-200 px-2.5 py-0.5 rounded-md border';
+                } else if (roomNum) {
+                    preview.textContent = 'ม.?/' + roomNum + ' (เลือกระดับชั้น)';
+                    preview.className = 'room-preview text-xs font-bold text-amber-700 bg-amber-50 border-amber-200 px-2.5 py-0.5 rounded-md border';
+                } else {
+                    preview.textContent = 'ยังไม่เลือกห้อง';
+                    preview.className = 'room-preview text-xs font-bold text-slate-400 bg-slate-100 border-slate-200 px-2.5 py-0.5 rounded-md border';
+                }
+            }
+
+            function updateRowNumbers() {
+                const rows = document.querySelectorAll('#substituteRowsContainer .sub-row');
+                rows.forEach(function (row, idx) {
+                    const badge = row.querySelector('.row-number');
+                    if (badge) badge.textContent = 'รายการที่ ' + (idx + 1);
+                });
+            }
+
+            // ==========================================
+            // 4. Form Handling (Add / Edit / Reset)
+            // ==========================================
+            function toggleOtherReasonVisibility() {
+                const reasonVal = document.getElementById('leaveReason').value;
+                const container = document.getElementById('otherReasonContainer');
+                const otherInput = document.getElementById('otherReasonText');
+                if (reasonVal === 'อื่นๆ') {
+                    container.classList.remove('hidden');
+                } else {
+                    container.classList.add('hidden');
+                    otherInput.value = '';
+                }
+            }
+
+            function resetForm() {
+                document.getElementById('editRecordId').value = '';
+                document.getElementById('teacherName').value = '';
+                document.getElementById('leaveDate').value = getTodayISO();
+                document.getElementById('leaveReason').value = 'ลาป่วย';
+                document.getElementById('otherReasonText').value = '';
+                toggleOtherReasonVisibility();
+
+                const container = document.getElementById('substituteRowsContainer');
+                container.innerHTML = '';
+                addSubstituteRow();
+
+                // Restore Create Mode UI
+                document.getElementById('formTitle').textContent = 'บันทึกข้อมูลการจัดสอนแทน';
+                document.getElementById('formModeDot').className = 'w-2.5 h-2.5 rounded-full bg-indigo-600';
+                document.getElementById('editModeBadge').classList.add('hidden');
+                document.getElementById('submitBtnText').textContent = 'บันทึกข้อมูล';
+            }
+
+            function handleFormSubmit(e) {
+                e.preventDefault();
+
+                const editId = document.getElementById('editRecordId').value.trim();
+                const teacherName = document.getElementById('teacherName').value.trim();
+                const leaveDate = document.getElementById('leaveDate').value;
+                const leaveReasonType = document.getElementById('leaveReason').value;
+                const otherReasonText = document.getElementById('otherReasonText').value.trim();
+
+                if (!teacherName) {
+                    showToast('กรุณากรอกชื่อ-สกุลผู้สอน (ผู้ลา)', 'warning');
+                    document.getElementById('teacherName').focus();
+                    return;
+                }
+                if (!leaveDate) {
+                    showToast('กรุณาเลือกวันที่', 'warning');
+                    document.getElementById('leaveDate').focus();
+                    return;
+                }
+                if (leaveReasonType === 'อื่นๆ' && !otherReasonText) {
+                    showToast('กรุณาระบุสาเหตุการลาเพิ่มเติม', 'warning');
+                    document.getElementById('otherReasonText').focus();
+                    return;
+                }
+
+                const rows = document.querySelectorAll('#substituteRowsContainer .sub-row');
+                if (rows.length === 0) {
+                    showToast('กรุณาเพิ่มรายการห้องที่ต้องสอนแทนอย่างน้อย 1 รายการ', 'warning');
+                    return;
+                }
+
+                const substitutions = [];
+                for (let i = 0; i < rows.length; i++) {
+                    const row = rows[i];
+                    const periods = getSelectedPeriodsInRow(row);
+                    const grade = row.dataset.grade || '';
+                    const roomNum = row.dataset.roomnum || '';
+                    const subject = row.querySelector('input[name="subject"]').value.trim();
+                    const subTeacher = row.querySelector('input[name="subTeacher"]').value.trim();
+
+                    if (periods.length === 0) {
+                        showToast('กรุณาคลิกเลือกคาบที่ในรายการที่ ' + (i + 1), 'warning');
+                        return;
+                    }
+                    if (!grade || !roomNum) {
+                        showToast('กรุณาคลิกเลือกระดับชั้นและห้องในรายการที่ ' + (i + 1), 'warning');
+                        return;
+                    }
+                    if (!subject) {
+                        showToast('กรุณากรอกวิชาที่สอนแทนในรายการที่ ' + (i + 1), 'warning');
+                        row.querySelector('input[name="subject"]').focus();
+                        return;
+                    }
+                    if (!subTeacher) {
+                        showToast('กรุณากรอกชื่อผู้เข้าสอนแทนในรายการที่ ' + (i + 1), 'warning');
+                        row.querySelector('input[name="subTeacher"]').focus();
+                        return;
+                    }
+
+                    substitutions.push({
+                        periods: periods,
+                        periodText: 'คาบ ' + periods.join(', '),
+                        grade: grade,
+                        roomNum: roomNum,
+                        room: grade + '/' + roomNum,
+                        subject: subject,
+                        subTeacher: subTeacher
+                    });
+                }
+
+                const displayReason = leaveReasonType === 'อื่นๆ' ? otherReasonText : leaveReasonType;
+
+                if (editId) {
+                    const index = memoryRecords.findIndex(function (r) { return r.id === editId; });
+                    if (index !== -1) {
+                        memoryRecords[index] = {
+                            id: editId,
+                            teacherName: teacherName,
+                            leaveDate: leaveDate,
+                            leaveReasonType: leaveReasonType,
+                            leaveReasonDisplay: displayReason,
+                            otherReasonText: leaveReasonType === 'อื่นๆ' ? otherReasonText : '',
+                            substitutions: substitutions,
+                            createdAt: memoryRecords[index].createdAt || Date.now(),
+                            updatedAt: Date.now()
+                        };
+                        saveRecordsToStorage();
+                        showToast('แก้ไขข้อมูลการจัดสอนแทนเรียบร้อยแล้ว', 'success');
+                    }
+                } else {
+                    memoryRecords.push({
+                        id: generateId(),
+                        teacherName: teacherName,
+                        leaveDate: leaveDate,
+                        leaveReasonType: leaveReasonType,
+                        leaveReasonDisplay: displayReason,
+                        otherReasonText: leaveReasonType === 'อื่นๆ' ? otherReasonText : '',
+                        substitutions: substitutions,
+                        createdAt: Date.now(),
+                        updatedAt: Date.now()
+                    });
+                    saveRecordsToStorage();
+                    showToast('บันทึกข้อมูลการจัดสอนแทนเรียบร้อยแล้ว', 'success');
+                }
+
+                resetForm();
+                updateStats();
+                renderRecords();
+            }
+
+            function startEditRecord(recordId) {
+                const record = memoryRecords.find(function (r) { return r.id === recordId; });
+                if (!record) return;
+
+                document.getElementById('editRecordId').value = record.id;
+                document.getElementById('teacherName').value = record.teacherName || '';
+                document.getElementById('leaveDate').value = record.leaveDate || getTodayISO();
+                document.getElementById('leaveReason').value = record.leaveReasonType || 'ลาป่วย';
+                toggleOtherReasonVisibility();
+                if (record.leaveReasonType === 'อื่นๆ') {
+                    document.getElementById('otherReasonText').value = record.otherReasonText || record.leaveReasonDisplay || '';
+                }
+
+                const container = document.getElementById('substituteRowsContainer');
+                container.innerHTML = '';
+                if (Array.isArray(record.substitutions) && record.substitutions.length > 0) {
+                    record.substitutions.forEach(function (sub) {
+                        addSubstituteRow(sub);
+                    });
+                } else {
+                    addSubstituteRow();
+                }
+
+                // Edit Mode UI
+                document.getElementById('formTitle').textContent = 'แก้ไขข้อมูลการจัดสอนแทน';
+                document.getElementById('formModeDot').className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
+                document.getElementById('editModeBadge').classList.remove('hidden');
+                document.getElementById('submitBtnText').textContent = 'บันทึกการแก้ไข';
+
+                // Smooth scroll to form
+                const formSec = document.getElementById('formSection');
+                if (formSec) {
+                    formSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+                showToast('ดึงข้อมูลเข้าสู่ฟอร์มสำหรับแก้ไขแล้ว', 'info');
+            }
+
+            // ==========================================
+            // 5. Delete Modal Handling
+            // ==========================================
+            function openDeleteModal(recordId) {
+                const record = memoryRecords.find(function (r) { return r.id === recordId; });
+                if (!record) return;
+                pendingDeleteId = recordId;
+
+                const desc = document.getElementById('deleteModalDesc');
+                desc.textContent = 'คุณต้องการลบรายการของ "' + record.teacherName + '" วันที่ ' + formatThaiDate(record.leaveDate) + ' ใช่หรือไม่?';
+
+                const modal = document.getElementById('deleteModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+
+            function closeDeleteModal() {
+                pendingDeleteId = null;
+                const modal = document.getElementById('deleteModal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+
+            function confirmDeleteRecord() {
+                if (!pendingDeleteId) return;
+                const deletedId = pendingDeleteId;
+                memoryRecords = memoryRecords.filter(function (r) { return r.id !== deletedId; });
+                saveRecordsToStorage();
+
+                // If currently editing the deleted record, reset form
+                if (document.getElementById('editRecordId').value === deletedId) {
+                    resetForm();
+                }
+
+                closeDeleteModal();
+                updateStats();
+                renderRecords();
+                showToast('ลบข้อมูลเรียบร้อยแล้ว', 'success');
+            }
+
+            // ==========================================
+            // 6. Stats & Rendering
+            // ==========================================
+            function updateStats() {
+                const today = getTodayISO();
+                let totalPeriods = 0;
+                let todayCount = 0;
+
+                memoryRecords.forEach(function (rec) {
+                    if (rec.leaveDate === today) {
+                        todayCount++;
+                    }
+                    if (Array.isArray(rec.substitutions)) {
+                        rec.substitutions.forEach(function (sub) {
+                            if (Array.isArray(sub.periods) && sub.periods.length > 0) {
+                                totalPeriods += sub.periods.length;
+                            } else {
+                                totalPeriods += 1;
+                            }
+                        });
+                    }
+                });
+
+                document.getElementById('statTotalLeaves').textContent = memoryRecords.length;
+                document.getElementById('statTotalPeriods').textContent = totalPeriods;
+                document.getElementById('statTodayCount').textContent = todayCount;
+            }
+
+            function getFilteredRecords() {
+                const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+                const filterDate = document.getElementById('filterDate').value;
+                const filterReason = document.getElementById('filterReason').value;
+
+                return memoryRecords.filter(function (rec) {
+                    if (filterDate && rec.leaveDate !== filterDate) return false;
+                    if (filterReason && rec.leaveReasonType !== filterReason) return false;
+
+                    if (keyword) {
+                        const inTeacher = (rec.teacherName || '').toLowerCase().includes(keyword);
+                        const inReason = (rec.leaveReasonDisplay || '').toLowerCase().includes(keyword);
+                        const inSubs = Array.isArray(rec.substitutions) && rec.substitutions.some(function (s) {
+                            return (s.room || '').toLowerCase().includes(keyword) ||
+                                   (s.subject || '').toLowerCase().includes(keyword) ||
+                                   (s.subTeacher || '').toLowerCase().includes(keyword) ||
+                                   (s.periodText || '').toLowerCase().includes(keyword);
+                        });
+                        if (!inTeacher && !inReason && !inSubs) return false;
+                    }
+                    return true;
+                });
+            }
+
+            function renderRecords() {
+                const listEl = document.getElementById('recordsList');
+                const emptyEl = document.getElementById('emptyState');
+                const countEl = document.getElementById('filteredCountText');
+
+                const filtered = getFilteredRecords();
+                countEl.textContent = 'แสดง ' + filtered.length + ' รายการ';
+
+                if (filtered.length === 0) {
+                    listEl.innerHTML = '';
+                    emptyEl.classList.remove('hidden');
+                    return;
+                }
+
+                emptyEl.classList.add('hidden');
+
+                const html = filtered.map(function (rec) {
+                    const reasonBadgeCls = getReasonBadgeClass(rec.leaveReasonType);
+                    const subsRows = (rec.substitutions || []).map(function (sub) {
+                        return (
+                            '<tr class="border-t border-slate-100 hover:bg-slate-50/70 transition-colors">' +
+                                '<td class="py-2.5 px-3 text-xs font-semibold whitespace-nowrap">' +
+                                    '<span class="inline-block bg-indigo-50 text-indigo-700 border border-indigo-100 px-2 py-0.5 rounded-md">' + escapeHtml(sub.periodText || '-') + '</span>' +
+                                '</td>' +
+                                '<td class="py-2.5 px-3 text-xs font-bold whitespace-nowrap">' +
+                                    '<span class="inline-block bg-blue-50 text-blue-700 border border-blue-100 px-2 py-0.5 rounded-md">' + escapeHtml(sub.room || '-') + '</span>' +
+                                '</td>' +
+                                '<td class="py-2.5 px-3 text-sm text-slate-700">' + escapeHtml(sub.subject || '-') + '</td>' +
+                                '<td class="py-2.5 px-3 text-sm font-medium text-slate-900">' +
+                                    '<div class="flex items-center gap-1.5">' +
+                                        '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 no-print"></span>' +
+                                        '<span>' + escapeHtml(sub.subTeacher || '-') + '</span>' +
+                                    '</div>' +
+                                '</td>' +
+                            '</tr>'
+                        );
+                    }).join('');
+
+                    return (
+                        '<article class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden print-card animate-fade-in">' +
+                            '<div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">' +
+                                '<div class="space-y-1">' +
+                                    '<div class="flex flex-wrap items-center gap-2">' +
+                                        '<h3 class="text-base font-bold text-slate-900">' + escapeHtml(rec.teacherName) + '</h3>' +
+                                        '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ' + reasonBadgeCls + '">' +
+                                            escapeHtml(rec.leaveReasonDisplay || rec.leaveReasonType) +
+                                        '</span>' +
+                                    '</div>' +
+                                    '<div class="flex items-center gap-1.5 text-xs text-slate-500">' +
+                                        '<svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">' +
+                                            '<path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />' +
+                                        '</svg>' +
+                                        '<span>วันที่ ' + escapeHtml(formatThaiDate(rec.leaveDate)) + '</span>' +
+                                    '</div>' +
+                                '</div>' +
+                                '<div class="flex items-center gap-1.5 no-print">' +
+                                    '<button type="button" data-action="edit-record" data-id="' + escapeHtml(rec.id) + '" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors cursor-pointer">' +
+                                        'แก้ไข' +
+                                    '</button>' +
+                                    '<button type="button" data-action="delete-record" data-id="' + escapeHtml(rec.id) + '" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer">' +
+                                        'ลบ' +
+                                    '</button>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="overflow-x-auto">' +
+                                '<table class="w-full text-left border-collapse">' +
+                                    '<thead>' +
+                                        '<tr class="bg-white text-xs font-semibold text-slate-500 border-b border-slate-100">' +
+                                            '<th class="py-2.5 px-3 w-28">คาบที่</th>' +
+                                            '<th class="py-2.5 px-3 w-24">ห้องเรียน</th>' +
+                                            '<th class="py-2.5 px-3">วิชาที่สอนแทน</th>' +
+                                            '<th class="py-2.5 px-3">ผู้เข้าสอนแทน</th>' +
+                                        '</tr>' +
+                                    '</thead>' +
+                                    '<tbody>' + subsRows + '</tbody>' +
+                                '</table>' +
+                            '</div>' +
+                        '</article>'
+                    );
+                }).join('');
+
+                listEl.innerHTML = html;
+            }
+
+            // ==========================================
+            // 7. Export CSV & Print
+            // ==========================================
+            function exportToCSV() {
+                const filtered = getFilteredRecords();
+                if (filtered.length === 0) {
+                    showToast('ไม่มีข้อมูลสำหรับส่งออก', 'warning');
+                    return;
+                }
+
+                const headers = ['วันที่', 'ชื่อ-สกุลผู้ลา', 'สาเหตุการลา', 'คาบที่', 'ระดับชั้น/ห้อง', 'วิชาที่สอนแทน', 'ผู้เข้าสอนแทน'];
+                const csvRows = [headers.join(',')];
+
+                function csvEscape(val) {
+                    const str = String(val === null || val === undefined ? '' : val);
+                    return '"' + str.replace(/"/g, '""') + '"';
+                }
+
+                filtered.forEach(function (rec) {
+                    const dateStr = formatThaiDate(rec.leaveDate);
+                    const subs = Array.isArray(rec.substitutions) ? rec.substitutions : [];
+                    subs.forEach(function (sub) {
+                        csvRows.push([
+                            csvEscape(dateStr),
+                            csvEscape(rec.teacherName),
+                            csvEscape(rec.leaveReasonDisplay || rec.leaveReasonType),
+                            csvEscape(sub.periodText || ''),
+                            csvEscape(sub.room || ''),
+                            csvEscape(sub.subject || ''),
+                            csvEscape(sub.subTeacher || '')
+                        ].join(','));
+                    });
+                });
+
+                // Add UTF-8 BOM for Thai language compatibility in Excel
+                const csvContent = '\uFEFF' + csvRows.join('\r\n');
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.setAttribute('href', url);
+                link.setAttribute('download', 'รายงานจัดสอนแทน_' + getTodayISO() + '.csv');
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+
+                showToast('ส่งออกไฟล์ CSV เรียบร้อยแล้ว', 'success');
+            }
+
+            function handlePrintReport() {
+                const subtitle = document.getElementById('printSubtitle');
+                if (subtitle) {
+                    subtitle.textContent = 'ฝ่ายบริหารงานวิชาการ • พิมพ์เมื่อวันที่ ' + formatThaiDate(getTodayISO());
+                }
+                window.print();
+            }
+
+            // ==========================================
+            // 8. Event Listeners & Delegation
+            // ==========================================
+            function bindEvents() {
+                // Header buttons
+                document.getElementById('btnExportCsv').addEventListener('click', exportToCSV);
+                document.getElementById('btnPrintReport').addEventListener('click', handlePrintReport);
+
+                // Form events
+                document.getElementById('leaveReason').addEventListener('change', toggleOtherReasonVisibility);
+                document.getElementById('btnAddRow').addEventListener('click', function () {
+                    addSubstituteRow();
+                });
+                document.getElementById('btnResetForm').addEventListener('click', function () {
+                    resetForm();
+                    showToast('ล้างฟอร์มเรียบร้อยแล้ว', 'info');
+                });
+                document.getElementById('substituteForm').addEventListener('submit', handleFormSubmit);
+
+                // Event Delegation for Dynamic Rows (Period, Grade, Room, Remove Row)
+                document.getElementById('substituteRowsContainer').addEventListener('click', function (e) {
+                    const btn = e.target.closest('button[data-action]');
+                    if (!btn) return;
+                    const action = btn.dataset.action;
+                    const rowEl = btn.closest('.sub-row');
+                    if (!rowEl) return;
+
+                    if (action === 'toggle-period') {
+                        const isActive = btn.dataset.active === '1';
+                        btn.dataset.active = isActive ? '0' : '1';
+                        btn.className = isActive ? BTN_PERIOD_INACTIVE : BTN_PERIOD_ACTIVE;
+                        updateRowPeriodPreview(rowEl);
+                    } else if (action === 'select-grade') {
+                        const grade = btn.dataset.grade;
+                        rowEl.dataset.grade = grade;
+                        rowEl.querySelectorAll('.grade-btn').forEach(function (b) {
+                            b.className = (b.dataset.grade === grade) ? BTN_GRADE_ACTIVE : BTN_GRADE_INACTIVE;
+                        });
+                        updateRowRoomPreview(rowEl);
+                    } else if (action === 'select-room') {
+                        const roomNum = btn.dataset.roomnum;
+                        rowEl.dataset.roomnum = roomNum;
+                        rowEl.querySelectorAll('.room-btn').forEach(function (b) {
+                            b.className = (b.dataset.roomnum === roomNum) ? BTN_ROOM_ACTIVE : BTN_ROOM_INACTIVE;
+                        });
+                        updateRowRoomPreview(rowEl);
+                    } else if (action === 'remove-row') {
+                        const allRows = document.querySelectorAll('#substituteRowsContainer .sub-row');
+                        if (allRows.length <= 1) {
+                            showToast('ต้องมีรายการห้องที่ต้องสอนแทนอย่างน้อย 1 รายการ', 'warning');
+                            return;
+                        }
+                        rowEl.remove();
+                        updateRowNumbers();
+                    }
+                });
+
+                // Search & Filters
+                document.getElementById('searchInput').addEventListener('input', renderRecords);
+                document.getElementById('filterDate').addEventListener('change', renderRecords);
+                document.getElementById('filterReason').addEventListener('change', renderRecords);
+                document.getElementById('btnClearFilters').addEventListener('click', function () {
+                    document.getElementById('searchInput').value = '';
+                    document.getElementById('filterDate').value = '';
+                    document.getElementById('filterReason').value = '';
+                    renderRecords();
+                });
+
+                // Event Delegation for Record List (Edit / Delete)
+                document.getElementById('recordsList').addEventListener('click', function (e) {
+                    const btn = e.target.closest('button[data-action]');
+                    if (!btn) return;
+                    const action = btn.dataset.action;
+                    const id = btn.dataset.id;
+                    if (!id) return;
+
+                    if (action === 'edit-record') {
+                        startEditRecord(id);
+                    } else if (action === 'delete-record') {
+                        openDeleteModal(id);
+                    }
+                });
+
+                // Delete Modal buttons
+                document.getElementById('btnCancelDelete').addEventListener('click', closeDeleteModal);
+                document.getElementById('btnConfirmDelete').addEventListener('click', confirmDeleteRecord);
+                document.getElementById('deleteModal').addEventListener('click', function (e) {
+                    if (e.target === this) closeDeleteModal();
+                });
+            }
+
+            // ==========================================
+            // 9. Initialize App
+            // ==========================================
+            function init() {
+                loadRecordsFromStorage();
+                bindEvents();
+                resetForm();
+                updateStats();
+                renderRecords();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
+    </script>
+</body>
+</html>
